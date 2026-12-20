@@ -1683,6 +1683,7 @@ test('hideAddress stores user address securely while hiding it from public looku
 
   const savedRecord = await Account.findOne({ serialNumber: serial }).lean();
   assert.ok(savedRecord);
+  assert.ok(savedRecord.activatedAt instanceof Date);
   assert.equal(savedRecord.hideAddress, true);
   assert.equal(savedRecord.propertyAddress, '42 Secret Lane, Green Park');
   assert.equal(savedRecord.addressLine, 'Near Old Banyan Tree');

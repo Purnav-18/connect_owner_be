@@ -109,6 +109,7 @@ function getAccountDetails(account, includePrivateDetails = false) {
     vehicleNumber: account.vehicleNumber,
     propertyNumber: account.propertyNumber,
     hideAddress,
+    ...(account.activatedAt ? { activatedAt: account.activatedAt } : {}),
     ...(exposeAddress
       ? {
           propertyAddress: account.propertyAddress,
@@ -513,9 +514,12 @@ async function activateAccount(req, res) {
     return res.status(400).json({ error: validation.error });
   }
 
+  const updatePayload = buildUpdatePayload(validation.value);
+  updatePayload.$set.activatedAt = new Date();
+
   const account = await Account.findOneAndUpdate(
     { serialNumber, status: 'inactive' },
-    buildUpdatePayload(validation.value),
+    updatePayload,
     { returnDocument: 'after', runValidators: true },
   );
 
@@ -559,6 +563,7 @@ async function clearAccount(req, res) {
         pincode: 1,
         locationUrl: 1,
         hideAddress: 1,
+        activatedAt: 1,
         weeklySchedule: 1,
       },
     },

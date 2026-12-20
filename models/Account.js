@@ -135,6 +135,9 @@ const accountSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    activatedAt: {
+      type: Date,
+    },
     weeklySchedule: {
       type: [scheduleSlotSchema],
       default: undefined,
