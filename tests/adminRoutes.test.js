@@ -1590,7 +1590,8 @@ test('health endpoint and ALLOWED_ORIGINS CORS preflight support production depl
       method: 'OPTIONS',
       headers: {
         Origin: 'https://admin.example.com',
-        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Method': 'PUT',
+        'Access-Control-Request-Headers': 'Content-Type, X-Requested-With',
       },
     });
     assert.equal(allowedPreflight.status, 204);
@@ -1599,6 +1600,8 @@ test('health endpoint and ALLOWED_ORIGINS CORS preflight support production depl
       'https://admin.example.com',
     );
     assert.equal(allowedPreflight.headers.get('access-control-allow-credentials'), 'true');
+    assert.match(allowedPreflight.headers.get('access-control-allow-methods'), /\bPUT\b/);
+    assert.match(allowedPreflight.headers.get('access-control-allow-headers'), /X-Requested-With/);
     assert.equal(allowedPreflight.headers.get('cross-origin-resource-policy'), 'cross-origin');
 
     const disallowedPreflight = await fetch(`${baseUrl}/api/admin/login`, {
