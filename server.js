@@ -1,3 +1,6 @@
+const dns = require('node:dns');
+dns.setServers(['8.8.8.8', '8.8.4.4']);
+
 const mongoose = require('mongoose');
 const path = require('node:path');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
