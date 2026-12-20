@@ -4,8 +4,8 @@ require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const { createApp } = require('./app');
 
-const port = Number.parseInt(process.env.PORT || '3000', 10) || 3000;
-const host = process.env.HOST || '0.0.0.0';
+const port = Number.parseInt(process.env.PORT, 10);
+const host = process.env.HOST;
 const mongoUri = process.env.MONGODB_URI;
 
 const app = createApp();
