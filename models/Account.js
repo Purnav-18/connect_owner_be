@@ -92,9 +92,6 @@ const accountSchema = new mongoose.Schema(
       type: String,
       trim: true,
       maxlength: 50,
-      required() {
-        return this.status !== 'inactive' && ['house', 'shop'].includes(this.category);
-      },
     },
     propertyAddress: {
       type: String,

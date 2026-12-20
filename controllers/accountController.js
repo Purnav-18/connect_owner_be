@@ -266,8 +266,8 @@ function validateAccountDetails(body, serialNumber) {
       return { error: 'Vehicle registration number is required and must be 30 characters or fewer.' };
     }
   } else {
-    if (!propertyNumber || propertyNumber.length > 50) {
-      return { error: 'Property number is required and must be 50 characters or fewer.' };
+    if (propertyNumber.length > 50) {
+      return { error: 'Property number must be 50 characters or fewer.' };
     }
     if (!propertyAddress || propertyAddress.length > 300) {
       return { error: 'Property address is required and must be 300 characters or fewer.' };
@@ -296,7 +296,8 @@ function validateAccountDetails(body, serialNumber) {
       contactNumber,
       emergencyNumber: emergencyNumber || undefined,
       vehicleNumber: vehicleCategories.includes(category) ? vehicleNumber : undefined,
-      propertyNumber: ['house', 'shop'].includes(category) ? propertyNumber : undefined,
+      propertyNumber:
+        ['house', 'shop'].includes(category) && propertyNumber ? propertyNumber : undefined,
       propertyAddress: ['house', 'shop'].includes(category) ? propertyAddress : undefined,
       addressLine: addressLine || undefined,
       state: state || undefined,
