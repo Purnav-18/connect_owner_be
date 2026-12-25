@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 
-const categories = ['vehicle', 'house', 'shop', 'car', 'bike'];
+const categories = ['vehicle', 'house', 'shop', 'doctor', 'car', 'bike'];
 const weekDays = [
   'monday',
   'tuesday',
@@ -98,7 +98,7 @@ const accountSchema = new mongoose.Schema(
       trim: true,
       maxlength: 300,
       required() {
-        return this.status !== 'inactive' && ['house', 'shop'].includes(this.category);
+        return this.status !== 'inactive' && ['house', 'shop', 'doctor'].includes(this.category);
       },
     },
     addressLine: {
@@ -130,6 +130,14 @@ const accountSchema = new mongoose.Schema(
       type: String,
       trim: true,
       maxlength: 2000,
+    },
+    websiteUrl: {
+      type: String,
+      trim: true,
+      maxlength: 2000,
+      required() {
+        return this.status !== 'inactive' && this.category === 'doctor';
+      },
     },
     hideAddress: {
       type: Boolean,

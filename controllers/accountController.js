@@ -5,9 +5,9 @@ const { getOrderSummaryStats } = require('./orderController');
 const { getBackupSummaryStats, getDatabaseStorageStats } = require('./backupController');
 const mongoose = require('mongoose');
 
-const categories = ['vehicle', 'house', 'shop'];
+const categories = ['vehicle', 'house', 'shop', 'doctor'];
 const vehicleCategories = ['vehicle', 'car', 'bike'];
-const acceptedCategories = ['vehicle', 'house', 'shop', 'car', 'bike'];
+const acceptedCategories = ['vehicle', 'house', 'shop', 'doctor', 'car', 'bike'];
 const weekDays = [
   'monday',
   'tuesday',
@@ -110,6 +110,7 @@ function getAccountDetails(account, includePrivateDetails = false) {
     propertyNumber: account.propertyNumber,
     hideAddress,
     ...(account.activatedAt ? { activatedAt: account.activatedAt } : {}),
+    websiteUrl: account.websiteUrl,
     ...(exposeAddress
       ? {
           propertyAddress: account.propertyAddress,
@@ -200,6 +201,33 @@ function normalizeLocationUrl(rawValue) {
   }
 }
 
+function normalizeWebsiteUrl(rawValue) {
+  const trimmed = typeof rawValue === 'string' ? rawValue.trim() : '';
+  if (!trimmed) {
+    return { value: '' };
+  }
+  if (trimmed.length > 2000) {
+    return { error: 'Website URL must be 2000 characters or fewer.' };
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed) && !/^https?:\/\//i.test(trimmed)) {
+    return { error: 'Website URL must start with http:// or https://.' };
+  }
+
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsedUrl = new URL(candidate);
+    if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+      return { error: 'Website URL must start with http:// or https://.' };
+    }
+    if (parsedUrl.username || parsedUrl.password || isRestrictedHostname(parsedUrl.hostname)) {
+      return { error: 'Enter a valid public website URL.' };
+    }
+    return { value: parsedUrl.toString() };
+  } catch {
+    return { error: 'Enter a valid website URL.' };
+  }
+}
+
 function validateAccountDetails(body, serialNumber) {
   const category = typeof body.category === 'string' ? body.category : '';
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
@@ -222,15 +250,18 @@ function validateAccountDetails(body, serialNumber) {
   const pincode = typeof body.pincode === 'string' ? body.pincode.trim() : '';
   const locationUrlInput =
     typeof body.locationUrl === 'string' ? body.locationUrl.trim() : '';
+  const websiteUrlInput =
+    typeof body.websiteUrl === 'string' ? body.websiteUrl.trim() : '';
   if (body.hideAddress !== undefined && typeof body.hideAddress !== 'boolean') {
     return { error: 'Address visibility setting must be true or false.' };
   }
   const hideAddress = Boolean(body.hideAddress);
   let locationUrl = '';
+  let websiteUrl = '';
   let weeklySchedule;
 
   if (!acceptedCategories.includes(category)) {
-    return { error: 'Choose vehicle, house, or shop.' };
+    return { error: 'Choose vehicle, house, shop, or doctor.' };
   }
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { error: 'Enter a valid email address.' };
@@ -287,6 +318,17 @@ function validateAccountDetails(body, serialNumber) {
     weeklySchedule = scheduleValidation.value;
   }
 
+  if (category === 'doctor') {
+    if (!websiteUrlInput) {
+      return { error: 'Doctor website URL is required.' };
+    }
+    const normalizedWebsite = normalizeWebsiteUrl(websiteUrlInput);
+    if (normalizedWebsite.error) {
+      return { error: normalizedWebsite.error };
+    }
+    websiteUrl = normalizedWebsite.value;
+  }
+
   return {
     value: {
       serialNumber,
@@ -298,16 +340,17 @@ function validateAccountDetails(body, serialNumber) {
       emergencyNumber: emergencyNumber || undefined,
       vehicleNumber: vehicleCategories.includes(category) ? vehicleNumber : undefined,
       propertyNumber:
-        ['house', 'shop'].includes(category) && propertyNumber ? propertyNumber : undefined,
-      propertyAddress: ['house', 'shop'].includes(category) ? propertyAddress : undefined,
+        ['house', 'shop', 'doctor'].includes(category) && propertyNumber ? propertyNumber : undefined,
+      propertyAddress: ['house', 'shop', 'doctor'].includes(category) ? propertyAddress : undefined,
       addressLine: addressLine || undefined,
       state: state || undefined,
       district: district || undefined,
       taluka: taluka || undefined,
       pincode: pincode || undefined,
-      locationUrl: ['house', 'shop'].includes(category) && locationUrl ? locationUrl : undefined,
+      locationUrl: ['house', 'shop', 'doctor'].includes(category) && locationUrl ? locationUrl : undefined,
+      websiteUrl: category === 'doctor' ? websiteUrl : undefined,
       hideAddress,
-      weeklySchedule: ['house', 'shop'].includes(category) ? weeklySchedule : undefined,
+      weeklySchedule: ['house', 'shop', 'doctor'].includes(category) ? weeklySchedule : undefined,
     },
   };
 }
@@ -330,12 +373,16 @@ function buildUpdatePayload(details) {
         propertyNumber: 1,
         propertyAddress: 1,
         locationUrl: 1,
+        websiteUrl: 1,
         weeklySchedule: 1,
       }
     : {
         ...optionalUnsets,
         vehicleNumber: 1,
         ...(details.locationUrl ? {} : { locationUrl: 1 }),
+        ...(details.category === 'doctor'
+          ? (details.websiteUrl ? {} : { websiteUrl: 1 })
+          : { websiteUrl: 1 }),
         ...(details.weeklySchedule ? {} : { weeklySchedule: 1 }),
       };
   return { $set: setDetails, $unset: unsetDetails };
@@ -635,6 +682,7 @@ function buildAccountFilter(query = {}) {
       { taluka: pattern },
       { pincode: pattern },
       { locationUrl: pattern },
+      { websiteUrl: pattern },
     ];
   }
 

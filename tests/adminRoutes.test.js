@@ -1482,6 +1482,63 @@ test('dashboard status=active and category=vehicle filters cast cleanly with san
   }
 });
 
+test('doctor activation requires a valid public website', async () => {
+  const serial = '99001234';
+  generatedAccounts.set(serial, { serialNumber: serial, status: 'inactive' });
+
+  const missingWebsite = await fetch(`${baseUrl}/api/accounts/${serial}/activate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      category: 'doctor',
+      email: 'doctor@example.com',
+      ownerName: 'Dr. Test',
+      contactNumber: '9876543210',
+      propertyAddress: 'Clinic Road, Mumbai',
+    }),
+  });
+  assert.equal(missingWebsite.status, 400);
+  assert.deepEqual(await missingWebsite.json(), {
+    error: 'Doctor website URL is required.',
+  });
+
+  const invalidWebsite = await fetch(`${baseUrl}/api/accounts/${serial}/activate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      category: 'doctor',
+      email: 'doctor@example.com',
+      ownerName: 'Dr. Test',
+      contactNumber: '9876543210',
+      propertyAddress: 'Clinic Road, Mumbai',
+      websiteUrl: 'ftp://clinic.example.com',
+    }),
+  });
+  assert.equal(invalidWebsite.status, 400);
+
+  const validActivation = await fetch(`${baseUrl}/api/accounts/${serial}/activate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      category: 'doctor',
+      email: 'doctor@example.com',
+      ownerName: 'Dr. Test',
+      contactNumber: '9876543210',
+      propertyAddress: 'Clinic Road, Mumbai',
+      websiteUrl: 'clinic.example.com',
+    }),
+  });
+  assert.equal(validActivation.status, 200);
+  const activationResult = await validActivation.json();
+  assert.equal(activationResult.account.category, 'doctor');
+  assert.equal(activationResult.account.websiteUrl, 'https://clinic.example.com/');
+
+  const publicLookup = await fetch(`${baseUrl}/api/accounts/${serial}`);
+  assert.equal(publicLookup.status, 200);
+  const lookupResult = await publicLookup.json();
+  assert.equal(lookupResult.account.websiteUrl, 'https://clinic.example.com/');
+});
+
 test('location catalog, talukas, and pincode lookup work and store on accounts', async () => {
   const catalogRes = await fetch(`${baseUrl}/api/locations/catalog`);
   assert.equal(catalogRes.status, 200);
